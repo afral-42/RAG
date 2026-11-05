@@ -12,3 +12,4 @@ vllm-0.10.1/
 data/
 datasets_public/
 .DS_Store
+/chroma_db

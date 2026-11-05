@@ -5,9 +5,14 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "accelerate>=1.15.0",
     "bm25s>=0.3.16",
+    "chromadb>=1.5.9",
     "langchain>=1.4.7",
     "langchain-community>=0.4.2",
     "pydantic>=2.14.2",
+    "ruff>=0.17.3",
+    "torch>=2.15.0",
+    "transformers>=5.22.1",
     "uuid>=1.30",
 ]
