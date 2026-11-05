@@ -1,21 +1,21 @@
-from abc import abstractmethod, ABC
+from abc import ABC, abstractmethod
 
-from chunking.processor import ChunkingProcessor
+from langchain_core.documents import Document
 
+from indexing.retrieved import RetrievedChunks
+
+
+class IndexLoadError(Exception):
+    ...
 
 class BaseIndex(ABC):
-    def __init__(
-        self,
-        chunking_proc: ChunkingProcessor,
-        path: str
-    ) -> None:
-        self.chunking_proc = chunking_proc
-        self.path = path
+    @classmethod
+    @abstractmethod
+    def load_from_disk(cls, path: str) -> BaseIndex: ...
+
+    @classmethod
+    @abstractmethod
+    def build_from_chunks(cls, chunks: list[Document], path: str) -> BaseIndex: ...
 
     @abstractmethod
-    def index(self) -> None:
-        ...
-
-    @abstractmethod
-    def search(self, query: str, k: int) -> None:
-        ...
+    def search(self, queries: list[str], k: int) -> RetrievedChunks: ...

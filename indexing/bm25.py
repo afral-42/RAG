@@ -1,34 +1,52 @@
-from chunking.processor import ChunkingProcessor
-from indexing.index import BaseIndex
-import bm25s
 import json
+
+import bm25s
+import numpy as np
+from langchain_core.documents import Document
+
+from indexing.index import BaseIndex, IndexLoadError
+from indexing.retrieved import RetrievedChunks
 
 
 class BM25Index(BaseIndex):
-    def __init__(
-        self,
-        chunking_proc: ChunkingProcessor,
-        path: str
-    ) -> None:
-        super().__init__(chunking_proc, path)
-        self._retriever = None
+    def __init__(self, retriever: bm25s.BM25, path: str) -> None:
+        self._retriever = retriever
+        self.path = path
 
-    def index(self) -> None:
+    @classmethod
+    def load_from_disk(cls, path: str) -> BM25Index:
         try:
-            self._retriever = bm25s.BM25.load(self.path, load_corpus=True)
-        except (FileNotFoundError, json.JSONDecodeError, ValueError) as e:
-            corpus = [doc.page_content for doc in self.chunking_proc.run()]
-            corpus_tokens = bm25s.tokenize(corpus)
-            self._retriever = bm25s.BM25(corpus=corpus)
-            self._retriever.index(corpus_tokens)
+            retriever = bm25s.BM25.load(path, load_corpus=True)
+            return cls(retriever=retriever, path=path)
+        except FileNotFoundError, json.JSONDecodeError:
+            raise IndexLoadError
 
-            self._retriever.save(self.path)
+    @classmethod
+    def build_from_chunks(cls, chunks: list[Document], path: str) -> BM25Index:
+        corpus = [
+            {"page_content": doc.page_content, "metadata": doc.metadata}
+            for doc in chunks
+        ]
 
+        corpus_tokens = bm25s.tokenize([doc.page_content for doc in chunks])
 
-    def search(self, query: str, k: int) -> None:
-        if self._retriever is None:
-            raise RuntimeError("Documents must be indexed before running search")
+        retriever = bm25s.BM25(corpus=corpus)
+        retriever.index(corpus_tokens)
+        retriever.save(path)
 
-        query_tokens = bm25s.tokenize(query)
-        docs, scores = self._retriever.retrieve(query_tokens, k=k)
-        print(f"Best result (score: {scores[0, 0]:.2f}): {docs[0, 0]}")
+        return cls(retriever=retriever, path=path)
+
+    def search(self, queries: list[str], k: int) -> RetrievedChunks:
+        query_tokens = bm25s.tokenize(queries)
+        results, scores = self._retriever.retrieve(query_tokens, k=k)
+
+        docs_array = np.array(
+            [[item["page_content"] for item in row] for row in results]
+        )
+        metadatas_array = np.array(
+            [[item["metadata"] for item in row] for row in results]
+        )
+
+        return RetrievedChunks(
+            docs=docs_array, scores=scores, metadatas=metadatas_array
+        )
