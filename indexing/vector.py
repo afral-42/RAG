@@ -1,6 +1,7 @@
 import uuid
 
 import chromadb
+import chromadb.errors
 import numpy as np
 from langchain_core.documents import Document
 
@@ -21,7 +22,7 @@ class ChromaVectorIndex(BaseIndex):
         try:
             collection = client.get_collection(name=collection_name)
             return cls(collection=collection)
-        except ValueError:
+        except (ValueError, chromadb.errors.NotFoundError):
             raise IndexLoadError
 
     @classmethod
