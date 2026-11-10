@@ -1,6 +1,6 @@
 from langchain_core.documents import Document
 
-from chunking.chunker import BaseChunker
+from chunking.chunker import BaseChunker, OnProcessHook, OnStartHook
 from indexing.index import BaseIndex, IndexLoadError
 from indexing.rrf import RRFRankingBatch
 from inference import InferenceEngine
@@ -53,10 +53,19 @@ class RAGEngine:
         return self.llm.generate(prompts)
 
     @staticmethod
-    def chunk_path(path: str, chunkers: list[BaseChunker]) -> list[Document]:
-        chunks = []
+    def chunk_path(
+        path: str,
+        chunkers: list[BaseChunker],
+        on_start: OnStartHook | None = None,
+        on_process: OnProcessHook | None = None,
+    ) -> list[Document]:
+        total = sum(chunker.count_files(path) for chunker in chunkers)
+        if on_start is not None:
+            on_start(total)
+
+        chunks: list[Document] = []
         for chunker in chunkers:
-            chunks.extend(chunker.chunk(path))
+            chunks.extend(chunker.chunk(path, on_process=on_process))
 
         return chunks
 
@@ -68,6 +77,8 @@ class RAGEngine:
         index_classes: list[type[BaseIndex]],
         inference_engine: InferenceEngine,
         cache_path: str = "data/processed",
+        on_start: OnStartHook | None = None,
+        on_process: OnProcessHook | None = None,
     ) -> RAGEngine:
         chunks: list[Document] = []
         indexes: list[BaseIndex] = []
@@ -78,7 +89,12 @@ class RAGEngine:
                 indexes.append(index)
             except IndexLoadError:
                 if not chunks:
-                    chunks = cls.chunk_path(path, chunkers)
+                    chunks = cls.chunk_path(
+                        path,
+                        chunkers,
+                        on_start=on_start,
+                        on_process=on_process,
+                    )
 
                 index = index_cls.build_from_chunks(chunks, cache_path)
                 indexes.append(index)

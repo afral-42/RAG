@@ -6,29 +6,39 @@ from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from .chunker import BaseChunker
+from .chunker import BaseChunker, OnProcessHook
 
 
 class PdfChunker(BaseChunker):
     def __init__(self, default_overlap: int, chunk_size: int) -> None:
         super().__init__(default_overlap, chunk_size)
 
-    def chunk(self, path: str) -> list[Document]:
-        documents = []
-        pdf_files = glob.glob(os.path.join(path, "**/*.pdf"), recursive=True)
+    def _list_files(self, path: str) -> list[str]:
+        return sorted(glob.glob(os.path.join(path, "**/*.pdf"), recursive=True))
 
-        for pdf_file in pdf_files:
-            loader = PyMuPDFLoader(pdf_file)
-            documents.extend(loader.load())
+    def count_files(self, path: str) -> int:
+        return len(self._list_files(path))
+
+    def chunk(
+        self,
+        path: str,
+        on_process: OnProcessHook | None = None,
+    ) -> list[Document]:
+        files = self._list_files(path)
 
         text_splitter = RecursiveCharacterTextSplitter(
             chunk_size=self.chunk_size,
             chunk_overlap=self.default_overlap,
         )
 
-        chunks = text_splitter.split_documents(documents)
-
-        for chunk in chunks:
-            chunk.metadata["chunk_id"] = str(uuid.uuid6())
+        chunks: list[Document] = []
+        for pdf_file in files:
+            documents = PyMuPDFLoader(pdf_file).load()
+            new_chunks = text_splitter.split_documents(documents)
+            for chunk in new_chunks:
+                chunk.metadata["chunk_id"] = str(uuid.uuid6())
+            chunks.extend(new_chunks)
+            if on_process is not None:
+                on_process()
 
         return chunks

@@ -1,6 +1,10 @@
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 
 from langchain_core.documents import Document
+
+OnStartHook = Callable[[int], None]
+OnProcessHook = Callable[[], None]
 
 
 class BaseChunker(ABC):
@@ -13,4 +17,11 @@ class BaseChunker(ABC):
         self.chunk_size = chunk_size
 
     @abstractmethod
-    def chunk(self, path: str) -> list[Document]: ...
+    def count_files(self, path: str) -> int:
+        ...
+    @abstractmethod
+    def chunk(
+        self,
+        path: str,
+        on_process: OnProcessHook | None = None,
+    ) -> list[Document]: ...
