@@ -48,6 +48,6 @@ class MarkdownChunker(BaseChunker):
             blocks = header_splitter.split_text(document.page_content)
             chunks.extend(text_splitter.split_documents(blocks))
             for chunk in chunks:
-                chunk.metadata["chunk_id"] = str(uuid.uuid6())
+                chunk.metadata["chunk_id"] = str(uuid.uuid4())
 
         return chunks
