@@ -41,10 +41,11 @@ def main() -> None:
     k = 5
 
     print(
-        f"3. Génération des réponses en cours (Batch de {len(test_queries)} questions)...\n"
+        f"3. Recherche + génération (Batch de {len(test_queries)} questions)...\n"
     )
 
-    answers = engine.search(test_queries, k=k)
+    retrieved = engine.search(test_queries, k=k)
+    answers = engine.answer(test_queries, retrieved)
 
     for i, (query, answer) in enumerate(zip(test_queries, answers), 1):
         print(f"{'=' * 80}")

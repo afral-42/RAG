@@ -26,16 +26,16 @@ class RAGEngine:
             },
         )
 
-    def _enrich_queries(self, queries: list[str], k: int = 20) -> list[str]:
-        k_relevants = []
-        for index in self.indexes:
-            k_relevants.append(index.search(queries, k=k))
+    def search(self, queries: list[str], k: int = 20) -> list[list[Document]]:
+        ranked = [index.search(queries, k=k) for index in self.indexes]
+        return self.rrf.fuse(ranked, top_k=k)
 
-        final_fusion = self.rrf.fuse(k_relevants, top_k=k)
-
+    def _enrich_queries(
+        self, queries: list[str], documents: list[list[Document]]
+    ) -> list[str]:
         messages = []
-        for query, docs in zip(queries, final_fusion):
-            context = "\n---\n".join(docs)
+        for query, docs in zip(queries, documents):
+            context = "\n---\n".join(doc.page_content for doc in docs)
             messages.append(
                 [
                     self.system,
@@ -48,9 +48,10 @@ class RAGEngine:
 
         return self.llm.build_prompts(messages)
 
-    def search(self, queries: list[str], k: int = 20) -> list[str]:
-        prompts = self._enrich_queries(queries, k)
-
+    def answer(
+        self, queries: list[str], documents: list[list[Document]]
+    ) -> list[str]:
+        prompts = self._enrich_queries(queries, documents)
         return self.llm.generate(prompts)
 
     @staticmethod
