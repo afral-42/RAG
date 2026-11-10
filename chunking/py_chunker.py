@@ -35,6 +35,7 @@ class PythonChunker(BaseChunker):
             language=Language.PYTHON,
             chunk_size=self.chunk_size,
             chunk_overlap=self.default_overlap,
+            add_start_index=True,
         )
 
         chunks: list[Document] = []
