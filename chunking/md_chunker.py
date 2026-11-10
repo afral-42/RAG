@@ -4,11 +4,7 @@ import uuid
 
 from langchain_community.document_loaders import TextLoader
 from langchain_core.documents import Document
-from langchain_text_splitters import (
-    Language,
-    MarkdownHeaderTextSplitter,
-    RecursiveCharacterTextSplitter,
-)
+from langchain_text_splitters import Language, RecursiveCharacterTextSplitter
 
 from .chunker import BaseChunker, OnProcessHook
 
@@ -34,24 +30,17 @@ class MarkdownChunker(BaseChunker):
     ) -> list[Document]:
         files = self._list_files(path)
 
-        header_splitter = MarkdownHeaderTextSplitter(
-            headers_to_split_on=[
-                ("#", "Header 1"),
-                ("##", "Header 2"),
-                ("###", "Header 3"),
-            ],
-        )
         text_splitter = RecursiveCharacterTextSplitter.from_language(
             language=Language.MARKDOWN,
             chunk_size=self.chunk_size,
             chunk_overlap=self.default_overlap,
+            add_start_index=True,
         )
 
         chunks: list[Document] = []
         for file_path in files:
             document = TextLoader(file_path).load()[0]
-            blocks = header_splitter.split_text(document.page_content)
-            new_chunks = text_splitter.split_documents(blocks)
+            new_chunks = text_splitter.split_documents([document])
             for chunk in new_chunks:
                 chunk.metadata["chunk_id"] = str(uuid.uuid4())
             chunks.extend(new_chunks)
