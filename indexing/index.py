@@ -5,8 +5,8 @@ from langchain_core.documents import Document
 from indexing.retrieved import RetrievedChunks
 
 
-class IndexLoadError(Exception):
-    ...
+class IndexLoadError(Exception): ...
+
 
 class BaseIndex(ABC):
     @classmethod

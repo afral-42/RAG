@@ -18,7 +18,7 @@ class BM25Index(BaseIndex):
         try:
             retriever = bm25s.BM25.load(path, load_corpus=True)
             return cls(retriever=retriever, path=path)
-        except (FileNotFoundError, json.JSONDecodeError):
+        except FileNotFoundError, json.JSONDecodeError:
             raise IndexLoadError
 
     @classmethod

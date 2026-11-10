@@ -22,7 +22,7 @@ class ChromaVectorIndex(BaseIndex):
         try:
             collection = client.get_collection(name=collection_name)
             return cls(collection=collection)
-        except (ValueError, chromadb.errors.NotFoundError):
+        except ValueError, chromadb.errors.NotFoundError:
             raise IndexLoadError
 
     @classmethod
