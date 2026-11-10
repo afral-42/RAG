@@ -6,6 +6,7 @@ from indexing.bm25 import BM25Index
 from indexing.vector import ChromaVectorIndex
 from inference import InferenceEngine
 from rag import RAGEngine
+from reporters import TqdmReporterFactory
 
 
 def main() -> None:
@@ -28,6 +29,7 @@ def main() -> None:
         index_classes=[ChromaVectorIndex, BM25Index],
         inference_engine=llm,
         cache_path=cache_dir,
+        reporter_factory=TqdmReporterFactory(),
     )
     print("Moteur RAG prêt !\n")
 

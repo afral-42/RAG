@@ -8,7 +8,7 @@ from chromadb.api.types import EmbeddingFunction
 from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction
 from langchain_core.documents import Document
 
-from indexing.index import BaseIndex, IndexLoadError
+from indexing.index import BaseIndex, IndexLoadError, OnIndexProcessHook
 from indexing.retrieved import RetrievedChunks
 
 
@@ -59,6 +59,7 @@ class ChromaVectorIndex(BaseIndex):
         cls,
         chunks: list[Document],
         path: str,
+        on_process: OnIndexProcessHook | None = None,
         collection_name: str = "Codebase",
         embedding_model: str = "all-MiniLM-L6-v2",
     ) -> ChromaVectorIndex:
@@ -74,11 +75,14 @@ class ChromaVectorIndex(BaseIndex):
 
         batch_size = 512
         for i in range(0, len(documents), batch_size):
+            batch_end = min(i + batch_size, len(documents))
             collection.add(
-                documents=documents[i : i + batch_size],
-                metadatas=metadatas[i : i + batch_size],  # type: ignore
-                ids=ids[i : i + batch_size],
+                documents=documents[i:batch_end],
+                metadatas=metadatas[i:batch_end],  # type: ignore
+                ids=ids[i:batch_end],
             )
+            if on_process is not None:
+                on_process(batch_end - i)
 
         return cls(collection=collection, embedding_model=embedding_model)
 

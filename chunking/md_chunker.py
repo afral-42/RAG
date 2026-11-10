@@ -56,6 +56,6 @@ class MarkdownChunker(BaseChunker):
                 chunk.metadata["chunk_id"] = str(uuid.uuid4())
             chunks.extend(new_chunks)
             if on_process is not None:
-                on_process()
+                on_process(1)
 
         return chunks

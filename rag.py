@@ -1,9 +1,10 @@
 from langchain_core.documents import Document
 
-from chunking.chunker import BaseChunker, OnProcessHook, OnStartHook
+from chunking.chunker import BaseChunker
 from indexing.index import BaseIndex, IndexLoadError
 from indexing.rrf import RRFRankingBatch
 from inference import InferenceEngine
+from reporters import ReporterFactory
 
 
 class RAGEngine:
@@ -56,18 +57,19 @@ class RAGEngine:
     def chunk_path(
         path: str,
         chunkers: list[BaseChunker],
-        on_start: OnStartHook | None = None,
-        on_process: OnProcessHook | None = None,
+        reporter_factory: ReporterFactory | None = None,
     ) -> list[Document]:
+        reporter_factory = reporter_factory or ReporterFactory()
         total = sum(chunker.count_files(path) for chunker in chunkers)
-        if on_start is not None:
-            on_start(total)
+        task = reporter_factory.create_chunk_task(total)
 
-        chunks: list[Document] = []
-        for chunker in chunkers:
-            chunks.extend(chunker.chunk(path, on_process=on_process))
-
-        return chunks
+        try:
+            chunks: list[Document] = []
+            for chunker in chunkers:
+                chunks.extend(chunker.chunk(path, on_process=task.process))
+            return chunks
+        finally:
+            task.close()
 
     @classmethod
     def from_path(
@@ -77,9 +79,9 @@ class RAGEngine:
         index_classes: list[type[BaseIndex]],
         inference_engine: InferenceEngine,
         cache_path: str = "data/processed",
-        on_start: OnStartHook | None = None,
-        on_process: OnProcessHook | None = None,
+        reporter_factory: ReporterFactory | None = None,
     ) -> RAGEngine:
+        reporter_factory = reporter_factory or ReporterFactory()
         chunks: list[Document] = []
         indexes: list[BaseIndex] = []
 
@@ -90,13 +92,20 @@ class RAGEngine:
             except IndexLoadError:
                 if not chunks:
                     chunks = cls.chunk_path(
-                        path,
-                        chunkers,
-                        on_start=on_start,
-                        on_process=on_process,
+                        path, chunkers, reporter_factory=reporter_factory
                     )
 
-                index = index_cls.build_from_chunks(chunks, cache_path)
+                task = reporter_factory.create_index_task(
+                    len(chunks), index_cls.__name__
+                )
+                try:
+                    index = index_cls.build_from_chunks(
+                        chunks,
+                        cache_path,
+                        on_process=task.process,
+                    )
+                finally:
+                    task.close()
                 indexes.append(index)
 
         return cls(

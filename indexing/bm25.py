@@ -4,7 +4,7 @@ import bm25s
 import numpy as np
 from langchain_core.documents import Document
 
-from indexing.index import BaseIndex, IndexLoadError
+from indexing.index import BaseIndex, IndexLoadError, OnIndexProcessHook
 from indexing.retrieved import RetrievedChunks
 
 
@@ -22,7 +22,12 @@ class BM25Index(BaseIndex):
             raise IndexLoadError
 
     @classmethod
-    def build_from_chunks(cls, chunks: list[Document], path: str) -> BM25Index:
+    def build_from_chunks(
+        cls,
+        chunks: list[Document],
+        path: str,
+        on_process: OnIndexProcessHook | None = None,
+    ) -> BM25Index:
         corpus = [
             {"page_content": doc.page_content, "metadata": doc.metadata}
             for doc in chunks
@@ -33,6 +38,9 @@ class BM25Index(BaseIndex):
         retriever = bm25s.BM25(corpus=corpus)
         retriever.index(corpus_tokens)
         retriever.save(path)
+
+        if on_process is not None:
+            on_process(len(chunks))
 
         return cls(retriever=retriever, path=path)
 
