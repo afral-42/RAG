@@ -1,10 +1,13 @@
+import glob
+import os
 import uuid
+
 from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+
 from .chunker import BaseChunker
-import os
-import glob
+
 
 class PdfChunker(BaseChunker):
     def __init__(self, default_overlap: int, chunk_size: int) -> None:
