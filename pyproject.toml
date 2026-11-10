@@ -8,6 +8,7 @@ dependencies = [
     "accelerate>=1.15.0",
     "bm25s>=0.3.16",
     "chromadb>=1.5.9",
+    "fire>=0.7.1",
     "langchain>=1.4.7",
     "langchain-community>=0.4.2",
     "pydantic>=2.14.2",
