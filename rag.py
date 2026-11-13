@@ -9,12 +9,18 @@ from reporters import ReporterFactory
 
 class RAGEngine:
     def __init__(
-        self, indexes: list[BaseIndex], llm: InferenceEngine, path: str, cache_path: str
+        self,
+        indexes: list[BaseIndex],
+        llm: InferenceEngine,
+        path: str,
+        cache_path: str,
+        reporter_factory: ReporterFactory | None = None,
     ) -> None:
         self.indexes = indexes
         self.llm = llm
         self.rrf = RRFRankingBatch(rank_constant=60)
         self.cache_path = cache_path
+        self.reporter_factory = reporter_factory or ReporterFactory()
         self.system = (
             {
                 "role": "system",
@@ -52,7 +58,11 @@ class RAGEngine:
         self, queries: list[str], documents: list[list[Document]]
     ) -> list[str]:
         prompts = self._enrich_queries(queries, documents)
-        return self.llm.generate(prompts)
+        task = self.reporter_factory.create_inference_task(len(prompts))
+        try:
+            return self.llm.generate(prompts, on_process=task.process)
+        finally:
+            task.close()
 
     @staticmethod
     def chunk_path(
@@ -110,5 +120,9 @@ class RAGEngine:
                 indexes.append(index)
 
         return cls(
-            indexes=indexes, llm=inference_engine, path=path, cache_path=cache_path
+            indexes=indexes,
+            llm=inference_engine,
+            path=path,
+            cache_path=cache_path,
+            reporter_factory=reporter_factory,
         )

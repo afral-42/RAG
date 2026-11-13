@@ -22,3 +22,6 @@ class TqdmReporterFactory(ReporterFactory):
 
     def create_index_task(self, total: int, name: str) -> TaskReporter:
         return TqdmTaskReporter(total=total, desc=f"Indexing {name}")
+
+    def create_inference_task(self, total: int) -> TaskReporter:
+        return TqdmTaskReporter(total=total, desc="Inference")
