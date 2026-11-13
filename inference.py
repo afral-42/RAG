@@ -1,6 +1,9 @@
+from collections.abc import Callable
 from typing import cast
 
 from transformers import PreTrainedModel, PreTrainedTokenizerBase
+
+OnInferenceProcessHook = Callable[[int], None]
 
 
 class InferenceEngine:
@@ -12,24 +15,45 @@ class InferenceEngine:
 
     def build_prompts(self, messages: list[dict[str, str]]) -> list[str]:
         prompts = self.tokenizer.apply_chat_template(
-            messages, tokenize=False, add_generation_prompt=True
+            messages, tokenize=False, add_generation_prompt=True, enable_thinking=False
         )
 
         return cast(list[str], prompts)
+    def generate(
+        self,
+        prompts: list[str],
+        batch_size: int = 3,
+        on_process: OnInferenceProcessHook | None = None,
+    ) -> list[str]:
+        all_answers = []
 
-    def generate(self, prompts: list[str]) -> list[str]:
-        inputs = self.tokenizer(
-            prompts, return_tensors="pt", padding=True, truncation=True
-        ).to(self.model.device)
+        size = len(prompts)
+        for i in range(0, size, batch_size):
+            batch_prompts = prompts[i:min(i + batch_size, size)]
 
-        outputs = self.model.generate(
-            **inputs, max_new_tokens=1024, temperature=0.1, do_sample=True
-        )  # type: ignore
+            inputs = self.tokenizer(
+                batch_prompts, return_tensors="pt", padding=True, truncation=True
+            ).to(self.model.device)
 
-        input_length = inputs.input_ids.shape[1]
-        generated_tokens = outputs[:, input_length:]
+            outputs = self.model.generate(
+                **inputs, max_new_tokens=1024, temperature=0.1, do_sample=True
+            )  # type: ignore
 
-        raw_answers = self.tokenizer.batch_decode(
-            generated_tokens, skip_special_tokens=True
-        )
-        return [ans.strip() for ans in raw_answers]
+            input_length = inputs.input_ids.shape[1]
+            generated_tokens = outputs[:, input_length:]
+
+            raw_answers = self.tokenizer.batch_decode(
+                generated_tokens, skip_special_tokens=True
+            )
+
+            all_answers.extend([ans.strip() for ans in raw_answers])
+
+            if on_process is not None:
+                on_process(len(batch_prompts))
+
+        return all_answers
+
+
+class InferenceEngineMocked(InferenceEngine):
+    def __init__(self) -> None:
+        ...
