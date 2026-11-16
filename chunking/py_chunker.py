@@ -2,8 +2,7 @@ import glob
 import os
 import uuid
 
-from langchain_community.document_loaders.generic import GenericLoader
-from langchain_community.document_loaders.parsers import LanguageParser
+from langchain_community.document_loaders import TextLoader
 from langchain_core.documents import Document
 from langchain_text_splitters import Language, RecursiveCharacterTextSplitter
 
@@ -40,14 +39,8 @@ class PythonChunker(BaseChunker):
 
         chunks: list[Document] = []
         for file_path in files:
-            directory = os.path.dirname(file_path) or "."
-            filename = os.path.basename(file_path)
-            documents = GenericLoader.from_filesystem(
-                path=directory,
-                glob=filename,
-                parser=LanguageParser(language="python"),
-            ).load()
-            new_chunks = text_splitter.split_documents(documents)
+            document = TextLoader(file_path).load()[0]
+            new_chunks = text_splitter.split_documents([document])
             for chunk in new_chunks:
                 chunk.metadata["chunk_id"] = str(uuid.uuid6())
             chunks.extend(new_chunks)

@@ -40,9 +40,7 @@ def main() -> None:
     ]
     k = 5
 
-    print(
-        f"3. Recherche + génération (Batch de {len(test_queries)} questions)...\n"
-    )
+    print(f"3. Recherche + génération (Batch de {len(test_queries)} questions)...\n")
 
     retrieved = engine.search(test_queries, k=k)
     answers = engine.answer(test_queries, retrieved)

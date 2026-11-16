@@ -19,6 +19,7 @@ class InferenceEngine:
         )
 
         return cast(list[str], prompts)
+
     def generate(
         self,
         prompts: list[str],
@@ -29,7 +30,7 @@ class InferenceEngine:
 
         size = len(prompts)
         for i in range(0, size, batch_size):
-            batch_prompts = prompts[i:min(i + batch_size, size)]
+            batch_prompts = prompts[i : min(i + batch_size, size)]
 
             inputs = self.tokenizer(
                 batch_prompts, return_tensors="pt", padding=True, truncation=True
@@ -55,5 +56,4 @@ class InferenceEngine:
 
 
 class InferenceEngineMocked(InferenceEngine):
-    def __init__(self) -> None:
-        ...
+    def __init__(self) -> None: ...

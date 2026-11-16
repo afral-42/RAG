@@ -28,7 +28,7 @@ class RAGEngine:
                     "You are a helpful coding assistant. "
                     "Answer the question using ONLY the provided context. "
                     "If the answer is not in the context, say you don't know."
-                )
+                ),
             },
         )
 
@@ -54,9 +54,7 @@ class RAGEngine:
 
         return self.llm.build_prompts(messages)
 
-    def answer(
-        self, queries: list[str], documents: list[list[Document]]
-    ) -> list[str]:
+    def answer(self, queries: list[str], documents: list[list[Document]]) -> list[str]:
         prompts = self._enrich_queries(queries, documents)
         task = self.reporter_factory.create_inference_task(len(prompts))
         try:

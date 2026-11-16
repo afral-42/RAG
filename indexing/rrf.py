@@ -40,8 +40,6 @@ class RRFRankingBatch:
             sorted_ranking = sorted(
                 scores.items(), key=lambda item: item[1], reverse=True
             )
-            batch_result.append(
-                [docs[doc_id] for doc_id, _ in sorted_ranking][:top_k]
-            )
+            batch_result.append([docs[doc_id] for doc_id, _ in sorted_ranking][:top_k])
 
         return batch_result
