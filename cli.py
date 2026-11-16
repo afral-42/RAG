@@ -1,16 +1,24 @@
+import json
+import os
 import sys
+
 import fire
 from transformers import AutoModelForCausalLM, AutoTokenizer
+
 from chunking.md_chunker import MarkdownChunker
 from chunking.py_chunker import PythonChunker
+from evaluation import recall_evaluation
 from indexing.bm25 import BM25Index
 from indexing.vector import ChromaVectorIndex
 from inference import InferenceEngine, InferenceEngineMocked
-from mappers import map_answer_result_to_json, map_dataset_answers_to_json, map_dataset_search_results_to_json, map_search_result_to_json
+from mappers import (
+    map_answer_result_to_json,
+    map_dataset_answers_to_json,
+    map_dataset_search_results_to_json,
+    map_search_result_to_json,
+)
 from rag import RAGEngine
 from reporters.tqdm import TqdmReporterFactory
-import os
-import json
 
 
 class RagCLI:
@@ -18,7 +26,7 @@ class RagCLI:
         self,
         max_chunk_size: int = 2000,
         raw_path: str = "data/raw/",
-        processed_path: str = "data/processed/"
+        processed_path: str = "data/processed/",
     ) -> None:
         try:
             RAGEngine.from_path(
@@ -42,12 +50,12 @@ class RagCLI:
         k: int,
         raw_path: str = "data/raw/",
         processed_path: str = "data/processed/",
-        save_directory: str = "search_output.json"
+        save_directory: str = "search_output.json",
     ) -> None:
         try:
             if not query:
                 raise ValueError("Query error: empty query")
-            if  k <= 0:
+            if k <= 0:
                 raise ValueError("Query error: K must not be negative or 0")
 
             engine = RAGEngine.from_path(
@@ -74,7 +82,7 @@ class RagCLI:
         k: int,
         save_directory: str,
         raw_path: str = "data/raw/",
-        processed_path: str = "data/processed/"
+        processed_path: str = "data/processed/",
     ) -> None:
         try:
             if k <= 0:
@@ -117,7 +125,7 @@ class RagCLI:
                 dataset_questions=dataset_questions,
                 k=k,
                 all_results=all_results,
-                output_path=output_path
+                output_path=output_path,
             )
 
             print(f"Saved student_search_results to {output_path}")
@@ -126,14 +134,13 @@ class RagCLI:
             print(f"Search dataset error: {e}", file=sys.stderr)
             sys.exit(1)
 
-# --- COMMANDE 1 : Single ---
     def answer(
         self,
         query: str,
         k: int,
         raw_path: str = "data/raw/",
         processed_path: str = "data/processed/",
-        save_file: str = "answer_output.json"
+        save_file: str = "answer_output.json",
     ) -> None:
         try:
             if not query:
@@ -167,7 +174,7 @@ class RagCLI:
                 k=k,
                 results=retrieved_docs_batch[0],
                 answer=generated_answers[0],
-                output_path=save_file
+                output_path=save_file,
             )
             print(f"Réponse sauvegardée dans {save_file}")
 
@@ -175,17 +182,18 @@ class RagCLI:
             print(f"Answer error: {e}", file=sys.stderr)
             sys.exit(1)
 
-
     def answer_dataset(
         self,
         student_search_results_path: str,
         save_directory: str,
         raw_path: str = "data/raw/",
-        processed_path: str = "data/processed/"
+        processed_path: str = "data/processed/",
     ) -> None:
         try:
             if not os.path.exists(student_search_results_path):
-                raise FileNotFoundError(f"Fichier introuvable : {student_search_results_path}")
+                raise FileNotFoundError(
+                    f"Fichier introuvable : {student_search_results_path}"
+                )
 
             with open(student_search_results_path, "r", encoding="utf-8") as f:
                 search_data = json.load(f)
@@ -220,7 +228,7 @@ class RagCLI:
             map_dataset_answers_to_json(
                 original_search_data=search_data,
                 generated_answers=generated_answers,
-                output_path=output_path
+                output_path=output_path,
             )
             print(f"Dataset de réponses sauvegardé dans {output_path}")
 
@@ -228,15 +236,18 @@ class RagCLI:
             print(f"Answer dataset error : {e}", file=sys.stderr)
             sys.exit(1)
 
-    def evaluate(
-        self,
-        student_search_results_path: str,
-        dataset_path: str
-    ) -> None:
+    def evaluate(self, student_search_results_path: str, dataset_path: str) -> None:
         try:
-            pass
+            print("Lancement de l'évaluation externe...")
+            print(f"Fichier étudiant : {student_search_results_path}")
+            print(f"Vérité terrain   : {dataset_path}")
+
+            score = recall_evaluation(student_search_results_path, dataset_path)
+
+            print(f"\n>>> Score Recall (IoU > 0.05) : {score:.2f}% <<<")
+
         except Exception as e:
-            print(f"Erreur : {e}", file=sys.stderr)
+            print(f"Evaluate error: {e}", file=sys.stderr)
             sys.exit(1)
 
 
@@ -244,5 +255,5 @@ def main():
     fire.Fire(RagCLI)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
