@@ -1,6 +1,5 @@
-import glob
-import os
 import uuid
+from pathlib import Path
 
 from langchain_community.document_loaders import TextLoader
 from langchain_core.documents import Document
@@ -18,7 +17,7 @@ class MarkdownChunker(BaseChunker):
         super().__init__(default_overlap, chunk_size)
 
     def _list_files(self, path: str) -> list[str]:
-        return sorted(glob.glob(os.path.join(path, "**/*.md"), recursive=True))
+        return sorted(str(file) for file in Path(path).rglob("*.md"))
 
     def count_files(self, path: str) -> int:
         return len(self._list_files(path))
@@ -29,6 +28,13 @@ class MarkdownChunker(BaseChunker):
         on_process: OnProcessHook | None = None,
     ) -> list[Document]:
         files = self._list_files(path)
+        return self.chunk_files(files)
+
+    def chunk_files(
+        self,
+        file_list: list[str],
+        on_process: OnProcessHook | None = None,
+    ) -> list[Document]:
 
         text_splitter = RecursiveCharacterTextSplitter.from_language(
             language=Language.MARKDOWN,
@@ -38,7 +44,12 @@ class MarkdownChunker(BaseChunker):
         )
 
         chunks: list[Document] = []
-        for file_path in files:
+        for file_path in file_list:
+            if not Path(file_path).exists():
+                if on_process is not None:
+                    on_process(1)
+                continue
+
             document = TextLoader(file_path).load()[0]
             new_chunks = text_splitter.split_documents([document])
             for chunk in new_chunks:

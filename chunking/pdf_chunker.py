@@ -1,6 +1,5 @@
-import glob
-import os
 import uuid
+from pathlib import Path
 
 from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_core.documents import Document
@@ -14,7 +13,7 @@ class PdfChunker(BaseChunker):
         super().__init__(default_overlap, chunk_size)
 
     def _list_files(self, path: str) -> list[str]:
-        return sorted(glob.glob(os.path.join(path, "**/*.pdf"), recursive=True))
+        return sorted(str(file) for file in Path(path).rglob("*.pdf"))
 
     def count_files(self, path: str) -> int:
         return len(self._list_files(path))

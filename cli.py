@@ -1,6 +1,6 @@
 import json
-import os
 import sys
+from pathlib import Path
 
 import fire
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -87,10 +87,11 @@ class RagCLI:
         try:
             if k <= 0:
                 raise ValueError("Query error: K must not be negative or 0")
-            if not os.path.exists(dataset_path):
+            dataset = Path(dataset_path)
+            if not dataset.exists():
                 raise FileNotFoundError(f"Dataset path introuvable : {dataset_path}")
 
-            with open(dataset_path, "r", encoding="utf-8") as f:
+            with dataset.open("r", encoding="utf-8") as f:
                 dataset_data = json.load(f)
 
             dataset_questions = dataset_data.get("rag_questions", [])
@@ -118,14 +119,13 @@ class RagCLI:
             print(f"Lancement de la recherche pour {len(queries)} questions...")
             all_results = engine.search(queries, k)
 
-            file_name = os.path.basename(dataset_path)
-            output_path = os.path.join(save_directory, file_name)
+            output_path = Path(save_directory) / dataset.name
 
             map_dataset_search_results_to_json(
                 dataset_questions=dataset_questions,
                 k=k,
                 all_results=all_results,
-                output_path=output_path,
+                output_path=str(output_path),
             )
 
             print(f"Saved student_search_results to {output_path}")
@@ -190,12 +190,13 @@ class RagCLI:
         processed_path: str = "data/processed/",
     ) -> None:
         try:
-            if not os.path.exists(student_search_results_path):
+            results_path = Path(student_search_results_path)
+            if not results_path.exists():
                 raise FileNotFoundError(
                     f"Fichier introuvable : {student_search_results_path}"
                 )
 
-            with open(student_search_results_path, "r", encoding="utf-8") as f:
+            with results_path.open("r", encoding="utf-8") as f:
                 search_data = json.load(f)
 
             search_results = search_data.get("search_results", [])
@@ -222,13 +223,12 @@ class RagCLI:
             retrieved_docs_batch = engine.search(queries, k)
             generated_answers = engine.answer(queries, retrieved_docs_batch)
 
-            file_name = os.path.basename(student_search_results_path)
-            output_path = os.path.join(save_directory, file_name)
+            output_path = Path(save_directory) / results_path.name
 
             map_dataset_answers_to_json(
                 original_search_data=search_data,
                 generated_answers=generated_answers,
-                output_path=output_path,
+                output_path=str(output_path),
             )
             print(f"Dataset de réponses sauvegardé dans {output_path}")
 

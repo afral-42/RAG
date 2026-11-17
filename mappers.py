@@ -1,6 +1,6 @@
-import os
-from typing import Any
 import uuid
+from pathlib import Path
+from typing import Any
 
 from langchain_core.documents import Document
 
@@ -70,9 +70,10 @@ def map_dataset_search_results_to_json(
 
     final_output = StudentSearchResults(search_results=all_search_results, k=k)
 
-    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    output = Path(output_path)
+    output.parent.mkdir(parents=True, exist_ok=True)
 
-    with open(output_path, "w", encoding="utf-8") as f:
+    with output.open("w", encoding="utf-8") as f:
         f.write(final_output.model_dump_json(indent=2))
 
 
@@ -103,8 +104,9 @@ def map_answer_result_to_json(
 
     final_output = StudentSearchResultsAndAnswer(search_results=[answer_result], k=k)
 
-    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
-    with open(output_path, "w", encoding="utf-8") as f:
+    output = Path(output_path)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w", encoding="utf-8") as f:
         f.write(final_output.model_dump_json(indent=2))
 
 
@@ -137,6 +139,7 @@ def map_dataset_answers_to_json(
 
     final_output = StudentSearchResultsAndAnswer(search_results=minimal_answers, k=k)
 
-    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
-    with open(output_path, "w", encoding="utf-8") as f:
+    output = Path(output_path)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w", encoding="utf-8") as f:
         f.write(final_output.model_dump_json(indent=2))

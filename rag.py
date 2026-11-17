@@ -1,5 +1,8 @@
+from pathlib import Path
+
 from langchain_core.documents import Document
 
+from cache import get_files_to_index
 from chunking.chunker import BaseChunker
 from indexing.index import BaseIndex, IndexLoadError
 from indexing.rrf import RRFRankingBatch
@@ -80,6 +83,31 @@ class RAGEngine:
         finally:
             task.close()
 
+
+    @staticmethod
+    def chunk_files(
+        files: list[str],
+        chunkers: list[BaseChunker],
+        reporter_factory: ReporterFactory | None = None,
+    ) -> list[Document]:
+        reporter_factory = reporter_factory or ReporterFactory()
+        total = len(files)
+        task = reporter_factory.create_chunk_task(total)
+
+        try:
+            chunks: list[Document] = []
+            for chunker in chunkers:
+                chunks.extend(
+                    chunker.chunk_files(
+                        files,
+                        on_process=task.process
+                    )
+                )
+            return chunks
+        finally:
+            task.close()
+
+
     @classmethod
     def from_path(
         cls,
@@ -97,6 +125,14 @@ class RAGEngine:
         for index_cls in index_classes:
             try:
                 index = index_cls.load_from_disk(cache_path)
+                to_index = get_files_to_index("", "data/cache/")
+
+                if to_index:
+                    chunks = cls.chunk_files(
+                        to_index, chunkers, reporter_factory=reporter_factory
+                    )
+                    index.update(chunks)
+
                 indexes.append(index)
             except IndexLoadError:
                 if not chunks:
