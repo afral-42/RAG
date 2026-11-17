@@ -58,3 +58,27 @@ class BM25Index(BaseIndex):
         return RetrievedChunks(
             docs=docs_array, scores=scores, metadatas=metadatas_array
         )
+
+    def update(self, updated_files: list[str], chunks: list[Document]) -> None:
+        current_corpus = self._retriever.corpus or []
+        filtered_corpus = [
+            doc for doc in current_corpus
+            if doc["metadata"].get("file_path") not in updated_files
+        ]
+        new_formatted_chunks = [
+            {"page_content": doc.page_content, "metadata": doc.metadata}
+            for doc in chunks
+        ]
+
+        updated_corpus = filtered_corpus + new_formatted_chunks
+
+        if not updated_corpus:
+            self._retriever = bm25s.BM25(corpus=[])
+            return
+
+        corpus_tokens = bm25s.tokenize([doc["page_content"] for doc in updated_corpus])
+        new_retriever = bm25s.BM25(corpus=updated_corpus)
+        new_retriever.index(corpus_tokens)
+        new_retriever.save(self.path)
+
+        self._retriever = new_retriever

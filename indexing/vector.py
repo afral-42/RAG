@@ -93,3 +93,4 @@ class ChromaVectorIndex(BaseIndex):
             scores=np.array(results.get("distances")),
             metadatas=np.array(results.get("metadatas")),
         )
+
