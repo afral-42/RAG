@@ -23,8 +23,13 @@ class PdfChunker(BaseChunker):
         path: str,
         on_process: OnProcessHook | None = None,
     ) -> list[Document]:
-        files = self._list_files(path)
+        return self.chunk_files(self._list_files(path), on_process=on_process)
 
+    def chunk_files(
+        self,
+        file_list: list[str],
+        on_process: OnProcessHook | None = None,
+    ) -> list[Document]:
         text_splitter = RecursiveCharacterTextSplitter(
             chunk_size=self.chunk_size,
             chunk_overlap=self.default_overlap,
@@ -32,8 +37,16 @@ class PdfChunker(BaseChunker):
         )
 
         chunks: list[Document] = []
-        for pdf_file in files:
-            documents = PyMuPDFLoader(pdf_file).load()
+        for file_path in file_list:
+            path = Path(file_path)
+            if path.suffix != ".pdf":
+                continue
+            if not path.exists():
+                if on_process is not None:
+                    on_process(1)
+                continue
+
+            documents = PyMuPDFLoader(file_path).load()
             new_chunks = text_splitter.split_documents(documents)
             for chunk in new_chunks:
                 chunk.metadata["chunk_id"] = str(uuid.uuid6())

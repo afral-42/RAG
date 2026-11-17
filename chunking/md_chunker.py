@@ -27,15 +27,13 @@ class MarkdownChunker(BaseChunker):
         path: str,
         on_process: OnProcessHook | None = None,
     ) -> list[Document]:
-        files = self._list_files(path)
-        return self.chunk_files(files)
+        return self.chunk_files(self._list_files(path), on_process=on_process)
 
     def chunk_files(
         self,
         file_list: list[str],
         on_process: OnProcessHook | None = None,
     ) -> list[Document]:
-
         text_splitter = RecursiveCharacterTextSplitter.from_language(
             language=Language.MARKDOWN,
             chunk_size=self.chunk_size,
@@ -45,7 +43,10 @@ class MarkdownChunker(BaseChunker):
 
         chunks: list[Document] = []
         for file_path in file_list:
-            if not Path(file_path).exists():
+            path = Path(file_path)
+            if path.suffix != ".md":
+                continue
+            if not path.exists():
                 if on_process is not None:
                     on_process(1)
                 continue

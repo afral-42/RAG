@@ -27,8 +27,13 @@ class PythonChunker(BaseChunker):
         path: str,
         on_process: OnProcessHook | None = None,
     ) -> list[Document]:
-        files = self._list_files(path)
+        return self.chunk_files(self._list_files(path), on_process=on_process)
 
+    def chunk_files(
+        self,
+        file_list: list[str],
+        on_process: OnProcessHook | None = None,
+    ) -> list[Document]:
         text_splitter = RecursiveCharacterTextSplitter.from_language(
             language=Language.PYTHON,
             chunk_size=self.chunk_size,
@@ -37,7 +42,15 @@ class PythonChunker(BaseChunker):
         )
 
         chunks: list[Document] = []
-        for file_path in files:
+        for file_path in file_list:
+            path = Path(file_path)
+            if path.suffix != ".py":
+                continue
+            if not path.exists():
+                if on_process is not None:
+                    on_process(1)
+                continue
+
             document = TextLoader(file_path).load()[0]
             new_chunks = text_splitter.split_documents([document])
             for chunk in new_chunks:

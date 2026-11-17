@@ -24,3 +24,10 @@ class BaseChunker(ABC):
         path: str,
         on_process: OnProcessHook | None = None,
     ) -> list[Document]: ...
+
+    @abstractmethod
+    def chunk_files(
+        self,
+        file_list: list[str],
+        on_process: OnProcessHook | None = None,
+    ) -> list[Document]: ...

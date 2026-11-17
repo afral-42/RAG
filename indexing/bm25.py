@@ -18,7 +18,7 @@ class BM25Index(BaseIndex):
         try:
             retriever = bm25s.BM25.load(path, load_corpus=True)
             return cls(retriever=retriever, path=path)
-        except FileNotFoundError, json.JSONDecodeError:
+        except (FileNotFoundError, json.JSONDecodeError):
             raise IndexLoadError
 
     @classmethod
@@ -60,10 +60,12 @@ class BM25Index(BaseIndex):
         )
 
     def update(self, updated_files: list[str], chunks: list[Document]) -> None:
+        updated = set(updated_files)
         current_corpus = self._retriever.corpus or []
         filtered_corpus = [
-            doc for doc in current_corpus
-            if doc["metadata"].get("file_path") not in updated_files
+            doc
+            for doc in current_corpus
+            if doc["metadata"].get("source") not in updated
         ]
         new_formatted_chunks = [
             {"page_content": doc.page_content, "metadata": doc.metadata}

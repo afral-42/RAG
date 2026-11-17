@@ -51,7 +51,7 @@ class ChromaVectorIndex(BaseIndex):
                 embedding_function=cls._embedding_function(embedding_model),
             )
             return cls(collection=collection, embedding_model=embedding_model)
-        except ValueError, chromadb.errors.NotFoundError:
+        except (ValueError, chromadb.errors.NotFoundError):
             raise IndexLoadError
 
     @classmethod
@@ -69,6 +69,15 @@ class ChromaVectorIndex(BaseIndex):
             embedding_function=cls._embedding_function(embedding_model),
         )
 
+        index = cls(collection=collection, embedding_model=embedding_model)
+        index._add_chunks(chunks, on_process=on_process)
+        return index
+
+    def _add_chunks(
+        self,
+        chunks: list[Document],
+        on_process: OnIndexProcessHook | None = None,
+    ) -> None:
         documents = [doc.page_content for doc in chunks]
         metadatas = [doc.metadata for doc in chunks]
         ids = [str(uuid.uuid4()) for _ in chunks]
@@ -76,15 +85,13 @@ class ChromaVectorIndex(BaseIndex):
         batch_size = 512
         for i in range(0, len(documents), batch_size):
             batch_end = min(i + batch_size, len(documents))
-            collection.add(
+            self._collection.add(
                 documents=documents[i:batch_end],
                 metadatas=metadatas[i:batch_end],  # type: ignore
                 ids=ids[i:batch_end],
             )
             if on_process is not None:
                 on_process(batch_end - i)
-
-        return cls(collection=collection, embedding_model=embedding_model)
 
     def search(self, queries: list[str], k: int) -> RetrievedChunks:
         results = self._collection.query(query_texts=queries, n_results=k)
@@ -94,3 +101,7 @@ class ChromaVectorIndex(BaseIndex):
             metadatas=np.array(results.get("metadatas")),
         )
 
+    def update(self, updated_files: list[str], chunks: list[Document]) -> None:
+        if updated_files:
+            self._collection.delete(where={"source": {"$in": updated_files}})
+        self._add_chunks(chunks)

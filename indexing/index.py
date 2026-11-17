@@ -27,3 +27,6 @@ class BaseIndex(ABC):
 
     @abstractmethod
     def search(self, queries: list[str], k: int) -> RetrievedChunks: ...
+
+    @abstractmethod
+    def update(self, updated_files: list[str], chunks: list[Document]) -> None: ...

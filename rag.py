@@ -2,7 +2,7 @@ from pathlib import Path
 
 from langchain_core.documents import Document
 
-from cache import get_files_to_index
+from indexing.state import get_files_to_index, save_index_state
 from chunking.chunker import BaseChunker
 from indexing.index import BaseIndex, IndexLoadError
 from indexing.rrf import RRFRankingBatch
@@ -119,39 +119,43 @@ class RAGEngine:
         reporter_factory: ReporterFactory | None = None,
     ) -> RAGEngine:
         reporter_factory = reporter_factory or ReporterFactory()
-        chunks: list[Document] = []
         indexes: list[BaseIndex] = []
+        updated_files, index_state = get_files_to_index(path, cache_path)
+        updated_chunks: list[Document] | None = None
+        full_chunks: list[Document] | None = None
 
         for index_cls in index_classes:
             try:
                 index = index_cls.load_from_disk(cache_path)
-                to_index = get_files_to_index("", "data/cache/")
-
-                if to_index:
-                    chunks = cls.chunk_files(
-                        to_index, chunkers, reporter_factory=reporter_factory
-                    )
-                    index.update(chunks)
-
+                if updated_files:
+                    if updated_chunks is None:
+                        updated_chunks = cls.chunk_files(
+                            updated_files,
+                            chunkers,
+                            reporter_factory=reporter_factory,
+                        )
+                    index.update(updated_files, updated_chunks)
                 indexes.append(index)
             except IndexLoadError:
-                if not chunks:
-                    chunks = cls.chunk_path(
+                if full_chunks is None:
+                    full_chunks = cls.chunk_path(
                         path, chunkers, reporter_factory=reporter_factory
                     )
 
                 task = reporter_factory.create_index_task(
-                    len(chunks), index_cls.__name__
+                    len(full_chunks), index_cls.__name__
                 )
                 try:
                     index = index_cls.build_from_chunks(
-                        chunks,
+                        full_chunks,
                         cache_path,
                         on_process=task.process,
                     )
                 finally:
                     task.close()
                 indexes.append(index)
+
+        save_index_state(cache_path, index_state)
 
         return cls(
             indexes=indexes,

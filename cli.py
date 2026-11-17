@@ -2,7 +2,6 @@ import json
 import sys
 from pathlib import Path
 
-import fire
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from chunking.md_chunker import MarkdownChunker
@@ -249,11 +248,3 @@ class RagCLI:
         except Exception as e:
             print(f"Evaluate error: {e}", file=sys.stderr)
             sys.exit(1)
-
-
-def main():
-    fire.Fire(RagCLI)
-
-
-if __name__ == "__main__":
-    main()
