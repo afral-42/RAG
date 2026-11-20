@@ -61,7 +61,12 @@ class BM25Index(BaseIndex):
             docs=docs_array, scores=scores, metadatas=metadatas_array
         )
 
-    def update(self, updated_files: list[str], chunks: list[Document]) -> None:
+    def update(
+        self,
+        updated_files: list[str],
+        chunks: list[Document],
+        on_process: OnIndexProcessHook | None = None,
+    ) -> None:
         updated = set(updated_files)
         current_corpus = self._retriever.corpus or []
         filtered_corpus = [
@@ -86,3 +91,6 @@ class BM25Index(BaseIndex):
         new_retriever.save(self.path)
 
         self._retriever = new_retriever
+
+        if on_process is not None:
+            on_process(len(chunks))

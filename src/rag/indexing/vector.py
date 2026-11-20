@@ -1,10 +1,12 @@
 import uuid
+from pathlib import Path
+from typing import cast
 
 import chromadb
 import chromadb.errors
 import numpy as np
 import torch
-from chromadb.api.types import EmbeddingFunction
+from chromadb.api.types import EmbeddingFunction, Where
 from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction
 from langchain_core.documents import Document
 
@@ -43,6 +45,11 @@ class ChromaVectorIndex(BaseIndex):
         collection_name: str = "Codebase",
         embedding_model: str = "all-MiniLM-L6-v2",
     ) -> ChromaVectorIndex:
+        chroma_db_file = Path(path) / "chroma.sqlite3"
+        
+        if not chroma_db_file.exists():
+            raise IndexLoadError("ChromaDB index not found on disk")
+        
         client = chromadb.PersistentClient(path=path)
 
         try:
@@ -103,7 +110,13 @@ class ChromaVectorIndex(BaseIndex):
             metadatas=np.array(results.get("metadatas")),
         )
 
-    def update(self, updated_files: list[str], chunks: list[Document]) -> None:
+    def update(
+        self,
+        updated_files: list[str],
+        chunks: list[Document],
+        on_process: OnIndexProcessHook | None = None,
+    ) -> None:
         if updated_files:
-            self._collection.delete(where={"source": {"$in": updated_files}})
-        self._add_chunks(chunks)
+            where = cast(Where, {"source": {"$in": updated_files}})
+            self._collection.delete(where=where)
+        self._add_chunks(chunks, on_process=on_process)

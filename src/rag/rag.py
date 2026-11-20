@@ -31,8 +31,8 @@ class RAGEngine:
                     "You are a helpful coding assistant. "
                     "Answer the question using ONLY the provided context. "
                     "If the answer is not in the context, say you don't know."
-                ),
-            },
+                )
+            }
         )
 
     def search(self, queries: list[str], k: int = 20) -> list[list[Document]]:
@@ -51,7 +51,7 @@ class RAGEngine:
                     {
                         "role": "user",
                         "content": f"CONTEXT:\n{context}\n\nQUESTION: {query}",
-                    },
+                    }
                 ]
             )
 
@@ -134,7 +134,17 @@ class RAGEngine:
                             chunkers,
                             reporter_factory=reporter_factory,
                         )
-                    index.update(updated_files, updated_chunks)
+                    task = reporter_factory.create_index_task(
+                        len(updated_chunks), index_cls.__name__
+                    )
+                    try:
+                        index.update(
+                            updated_files,
+                            updated_chunks,
+                            on_process=task.process,
+                        )
+                    finally:
+                        task.close()
                 indexes.append(index)
             except IndexLoadError:
                 if full_chunks is None:

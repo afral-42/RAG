@@ -30,14 +30,14 @@ def map_search_result_to_json(
             )
         )
 
-        search_result = MinimalSearchResults(
-            question_id=str(uuid.uuid4()), question=query, retrieved_sources=sources
-        )
+    search_result = MinimalSearchResults(
+        question_id=str(uuid.uuid4()), question=query, retrieved_sources=sources
+    )
 
-        final_output = StudentSearchResults(search_results=[search_result], k=k)
+    final_output = StudentSearchResults(search_results=[search_result], k=k)
 
-        with open(output_path, "w", encoding="utf-8") as f:
-            f.write(final_output.model_dump_json(indent=2))
+    with open(output_path, "w", encoding="utf-8") as f:
+        f.write(final_output.model_dump_json(indent=2))
 
 
 def map_dataset_search_results_to_json(
