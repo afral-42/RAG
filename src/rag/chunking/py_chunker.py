@@ -5,10 +5,10 @@ from langchain_community.document_loaders import TextLoader
 from langchain_core.documents import Document
 from langchain_text_splitters import Language, RecursiveCharacterTextSplitter
 
-from .chunker import BaseChunker, OnProcessHook
+from rag.chunking.chunker import BaseChunker, OnProcessHook
 
 
-class MarkdownChunker(BaseChunker):
+class PythonChunker(BaseChunker):
     def __init__(
         self,
         default_overlap: int,
@@ -17,7 +17,7 @@ class MarkdownChunker(BaseChunker):
         super().__init__(default_overlap, chunk_size)
 
     def _list_files(self, path: str) -> list[str]:
-        return sorted(str(file) for file in Path(path).rglob("*.md"))
+        return sorted(str(file) for file in Path(path).rglob("*.py"))
 
     def count_files(self, path: str) -> int:
         return len(self._list_files(path))
@@ -35,7 +35,7 @@ class MarkdownChunker(BaseChunker):
         on_process: OnProcessHook | None = None,
     ) -> list[Document]:
         text_splitter = RecursiveCharacterTextSplitter.from_language(
-            language=Language.MARKDOWN,
+            language=Language.PYTHON,
             chunk_size=self.chunk_size,
             chunk_overlap=self.default_overlap,
             add_start_index=True,
@@ -44,7 +44,7 @@ class MarkdownChunker(BaseChunker):
         chunks: list[Document] = []
         for file_path in file_list:
             path = Path(file_path)
-            if path.suffix != ".md":
+            if path.suffix != ".py":
                 continue
             if not path.exists():
                 if on_process is not None:
@@ -54,7 +54,7 @@ class MarkdownChunker(BaseChunker):
             document = TextLoader(file_path).load()[0]
             new_chunks = text_splitter.split_documents([document])
             for chunk in new_chunks:
-                chunk.metadata["chunk_id"] = str(uuid.uuid4())
+                chunk.metadata["chunk_id"] = str(uuid.uuid6())
             chunks.extend(new_chunks)
             if on_process is not None:
                 on_process(1)

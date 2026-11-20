@@ -1,4 +1,4 @@
-from reporters.task import TaskReporter
+from rag.reporters.task import TaskReporter
 
 
 class ReporterFactory:

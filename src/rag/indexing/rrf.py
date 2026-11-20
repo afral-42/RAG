@@ -2,7 +2,7 @@ from collections import defaultdict
 
 from langchain_core.documents import Document
 
-from indexing.retrieved import RetrievedChunks
+from rag.indexing.retrieved import RetrievedChunks
 
 
 class RRFRankingBatch:

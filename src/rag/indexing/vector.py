@@ -8,8 +8,8 @@ from chromadb.api.types import EmbeddingFunction
 from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction
 from langchain_core.documents import Document
 
-from indexing.index import BaseIndex, IndexLoadError, OnIndexProcessHook
-from indexing.retrieved import RetrievedChunks
+from rag.indexing.index import BaseIndex, IndexLoadError, OnIndexProcessHook
+from rag.indexing.retrieved import RetrievedChunks
 
 
 class ChromaVectorIndex(BaseIndex):
@@ -63,6 +63,8 @@ class ChromaVectorIndex(BaseIndex):
         collection_name: str = "Codebase",
         embedding_model: str = "all-MiniLM-L6-v2",
     ) -> ChromaVectorIndex:
+        if not chunks:
+            raise ValueError(f"No chunks found to index in {path}")
         client = chromadb.PersistentClient(path=path)
         collection = client.get_or_create_collection(
             name=collection_name,

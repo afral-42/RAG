@@ -4,7 +4,7 @@ from typing import Any
 
 from langchain_core.documents import Document
 
-from models import (
+from rag.models import (
     MinimalAnswer,
     MinimalSearchResults,
     MinimalSource,

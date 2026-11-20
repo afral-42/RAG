@@ -1,7 +1,7 @@
 from tqdm import tqdm
 
-from reporters.factory import ReporterFactory
-from reporters.task import TaskReporter
+from rag.reporters.factory import ReporterFactory
+from rag.reporters.task import TaskReporter
 
 
 class TqdmTaskReporter(TaskReporter):

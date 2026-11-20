@@ -3,7 +3,7 @@ from collections.abc import Callable
 
 from langchain_core.documents import Document
 
-from indexing.retrieved import RetrievedChunks
+from rag.indexing.retrieved import RetrievedChunks
 
 OnIndexProcessHook = Callable[[int], None]
 

@@ -7,20 +7,20 @@ from langchain_core.documents import Document
 from pydantic import BaseModel, Field
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from chunking.md_chunker import MarkdownChunker
-from chunking.py_chunker import PythonChunker
-from indexing.bm25 import BM25Index
-from indexing.vector import ChromaVectorIndex
-from inference import InferenceEngine
-from models import (
+from rag.chunking.md_chunker import MarkdownChunker
+from rag.chunking.py_chunker import PythonChunker
+from rag.indexing.bm25 import BM25Index
+from rag.indexing.vector import ChromaVectorIndex
+from rag.inference import InferenceEngine
+from rag.models import (
     MinimalAnswer,
     MinimalSearchResults,
     MinimalSource,
     StudentSearchResults,
     StudentSearchResultsAndAnswer,
 )
-from rag import RAGEngine
-from reporters.tqdm import TqdmReporterFactory
+from rag.rag import RAGEngine
+from rag.reporters.tqdm import TqdmReporterFactory
 
 RAW_PATH = "data/raw/"
 PROCESSED_PATH = "data/processed/"
@@ -107,7 +107,7 @@ def answer(body: Query) -> StudentSearchResultsAndAnswer:
 
 
 def main() -> None:
-    uvicorn.run("api:app", host="127.0.0.1", port=8000)
+    uvicorn.run("rag.api:app", host="127.0.0.1", port=8000)
 
 
 if __name__ == "__main__":

@@ -4,8 +4,8 @@ import bm25s
 import numpy as np
 from langchain_core.documents import Document
 
-from indexing.index import BaseIndex, IndexLoadError, OnIndexProcessHook
-from indexing.retrieved import RetrievedChunks
+from rag.indexing.index import BaseIndex, IndexLoadError, OnIndexProcessHook
+from rag.indexing.retrieved import RetrievedChunks
 
 
 class BM25Index(BaseIndex):
@@ -28,6 +28,8 @@ class BM25Index(BaseIndex):
         path: str,
         on_process: OnIndexProcessHook | None = None,
     ) -> BM25Index:
+        if not chunks:
+            raise ValueError(f"No chunks found to index in {path}")
         corpus = [
             {"page_content": doc.page_content, "metadata": doc.metadata}
             for doc in chunks

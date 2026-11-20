@@ -1,5 +1,6 @@
 import fire
-from cli import RagCLI
+
+from rag.cli import RagCLI
 
 
 def main():
