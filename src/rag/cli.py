@@ -6,6 +6,7 @@ import uvicorn
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from rag.chunking.md_chunker import MarkdownChunker
+from rag.chunking.chunker import BaseChunker
 from rag.chunking.py_chunker import PythonChunker
 from rag.evaluation import recall_evaluation
 from rag.indexing.bm25 import BM25Index
@@ -22,6 +23,13 @@ from rag.reporters.tqdm import TqdmReporterFactory
 
 
 class RagCLI:
+    @staticmethod
+    def _build_chunkers(max_chunk_size: int = 2000) -> list[BaseChunker]:
+        return [
+            MarkdownChunker(default_overlap=100, chunk_size=min(max_chunk_size, 1200)),
+            PythonChunker(default_overlap=100, chunk_size=min(max_chunk_size, 1000)),
+        ]
+
     def api(self) -> None:
         uvicorn.run("rag.api:app", host="127.0.0.1", port=8000)
 
@@ -34,10 +42,7 @@ class RagCLI:
         try:
             RAGEngine.from_path(
                 path=raw_path,
-                chunkers=[
-                    MarkdownChunker(default_overlap=150, chunk_size=max_chunk_size),
-                    PythonChunker(default_overlap=200, chunk_size=max_chunk_size),
-                ],
+                chunkers=self._build_chunkers(max_chunk_size),
                 index_classes=[ChromaVectorIndex, BM25Index],
                 inference_engine=InferenceEngineMocked(),
                 cache_path=processed_path,
@@ -63,10 +68,7 @@ class RagCLI:
 
             engine = RAGEngine.from_path(
                 path=raw_path,
-                chunkers=[
-                    MarkdownChunker(default_overlap=150, chunk_size=800),
-                    PythonChunker(default_overlap=200, chunk_size=800),
-                ],
+                chunkers=self._build_chunkers(2000),
                 index_classes=[ChromaVectorIndex, BM25Index],
                 inference_engine=InferenceEngineMocked(),
                 cache_path=processed_path,
@@ -109,10 +111,7 @@ class RagCLI:
 
             engine = RAGEngine.from_path(
                 path=raw_path,
-                chunkers=[
-                    MarkdownChunker(default_overlap=150, chunk_size=800),
-                    PythonChunker(default_overlap=200, chunk_size=800),
-                ],
+                chunkers=self._build_chunkers(2000),
                 index_classes=[ChromaVectorIndex, BM25Index],
                 inference_engine=InferenceEngineMocked(),
                 cache_path=processed_path,
@@ -159,10 +158,7 @@ class RagCLI:
 
             engine = RAGEngine.from_path(
                 path=raw_path,
-                chunkers=[
-                    MarkdownChunker(default_overlap=150, chunk_size=800),
-                    PythonChunker(default_overlap=200, chunk_size=800),
-                ],
+                chunkers=self._build_chunkers(2000),
                 index_classes=[ChromaVectorIndex, BM25Index],
                 inference_engine=llm,
                 cache_path=processed_path,
@@ -213,10 +209,7 @@ class RagCLI:
 
             engine = RAGEngine.from_path(
                 path=raw_path,
-                chunkers=[
-                    MarkdownChunker(default_overlap=150, chunk_size=800),
-                    PythonChunker(default_overlap=200, chunk_size=800),
-                ],
+                chunkers=self._build_chunkers(2000),
                 index_classes=[ChromaVectorIndex, BM25Index],
                 inference_engine=llm,
                 cache_path=processed_path,

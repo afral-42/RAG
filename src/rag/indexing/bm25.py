@@ -6,12 +6,20 @@ from langchain_core.documents import Document
 
 from rag.indexing.index import BaseIndex, IndexLoadError, OnIndexProcessHook
 from rag.indexing.retrieved import RetrievedChunks
+import re
 
 
 class BM25Index(BaseIndex):
     def __init__(self, retriever: bm25s.BM25, path: str) -> None:
         self._retriever = retriever
         self.path = path
+
+    @staticmethod
+    def preprocess_for_bm25(text: str, file_path: str = "") -> str:
+        path_text = re.sub(r"[/._\-]+", " ", file_path)
+        split_camel = re.sub(r"([a-z])([A-Z])", r"\1 \2", text)
+        split_snake = split_camel.replace("_", " ")
+        return f"{path_text}\n{text}\n{split_snake}"
 
     @classmethod
     def load_from_disk(cls, path: str) -> BM25Index:
@@ -35,7 +43,7 @@ class BM25Index(BaseIndex):
             for doc in chunks
         ]
 
-        corpus_tokens = bm25s.tokenize([doc.page_content for doc in chunks])
+        corpus_tokens = bm25s.tokenize([cls.preprocess_for_bm25(doc.page_content, doc.metadata.get("source", "")) for doc in chunks], stopwords="en")
 
         retriever = bm25s.BM25(corpus=corpus)
         retriever.index(corpus_tokens)
@@ -47,7 +55,8 @@ class BM25Index(BaseIndex):
         return cls(retriever=retriever, path=path)
 
     def search(self, queries: list[str], k: int) -> RetrievedChunks:
-        query_tokens = bm25s.tokenize(queries)
+        cleaned_queries = [self.preprocess_for_bm25(q) for q in queries]
+        query_tokens = bm25s.tokenize(cleaned_queries, stopwords="en")
         results, scores = self._retriever.retrieve(query_tokens, k=k)
 
         docs_array = np.array(
@@ -85,7 +94,15 @@ class BM25Index(BaseIndex):
             self._retriever = bm25s.BM25(corpus=[])
             return
 
-        corpus_tokens = bm25s.tokenize([doc["page_content"] for doc in updated_corpus])
+        corpus_tokens = bm25s.tokenize(
+            [
+                self.preprocess_for_bm25(
+                    doc["page_content"], doc["metadata"].get("source", "")
+                )
+                for doc in updated_corpus
+            ],
+            stopwords="en",
+        )
         new_retriever = bm25s.BM25(corpus=updated_corpus)
         new_retriever.index(corpus_tokens)
         new_retriever.save(self.path)

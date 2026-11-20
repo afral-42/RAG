@@ -18,7 +18,7 @@ class ChromaVectorIndex(BaseIndex):
     def __init__(
         self,
         collection: chromadb.Collection,
-        embedding_model: str = "all-MiniLM-L6-v2",
+        embedding_model: str = "BAAI/bge-small-en-v1.5",
     ) -> None:
         self._collection = collection
         self.embedding_model = embedding_model
@@ -43,7 +43,7 @@ class ChromaVectorIndex(BaseIndex):
         cls,
         path: str,
         collection_name: str = "Codebase",
-        embedding_model: str = "all-MiniLM-L6-v2",
+        embedding_model: str = "BAAI/bge-small-en-v1.5",
     ) -> ChromaVectorIndex:
         chroma_db_file = Path(path) / "chroma.sqlite3"
         
@@ -68,7 +68,7 @@ class ChromaVectorIndex(BaseIndex):
         path: str,
         on_process: OnIndexProcessHook | None = None,
         collection_name: str = "Codebase",
-        embedding_model: str = "all-MiniLM-L6-v2",
+        embedding_model: str = "BAAI/bge-small-en-v1.5",
     ) -> ChromaVectorIndex:
         if not chunks:
             raise ValueError(f"No chunks found to index in {path}")

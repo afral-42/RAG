@@ -14,3 +14,8 @@ datasets_public/
 .DS_Store
 /chroma_db
 /moulinette
+datasets/
+test.sh
+eval.sh
+moulinette-ubuntu
+moulinette_raw/
