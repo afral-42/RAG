@@ -26,8 +26,8 @@ class RagCLI:
     @staticmethod
     def _build_chunkers(max_chunk_size: int = 2000) -> list[BaseChunker]:
         return [
-            MarkdownChunker(default_overlap=100, chunk_size=min(max_chunk_size, 1200)),
-            PythonChunker(default_overlap=100, chunk_size=min(max_chunk_size, 1000)),
+            MarkdownChunker(default_overlap=400, chunk_size=min(max_chunk_size, 2000)),
+            PythonChunker(default_overlap=400, chunk_size=min(max_chunk_size, 2000)),
         ]
 
     def api(self) -> None:

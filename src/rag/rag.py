@@ -21,7 +21,7 @@ class RAGEngine:
     ) -> None:
         self.indexes = indexes
         self.llm = llm
-        self.rrf = RRFRankingBatch(rank_constant=60)
+        self.rrf = RRFRankingBatch(rank_constant=60, weights=[1.0, 1.0])
         self.cache_path = cache_path
         self.reporter_factory = reporter_factory or ReporterFactory()
         self.system = (

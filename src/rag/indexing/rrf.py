@@ -6,8 +6,13 @@ from rag.indexing.retrieved import RetrievedChunks
 
 
 class RRFRankingBatch:
-    def __init__(self, rank_constant: int = 60) -> None:
+    def __init__(
+        self,
+        rank_constant: int = 60,
+        weights: list[float] | None = None,
+    ) -> None:
         self.rank_constant = rank_constant
+        self.weights = weights
 
     def fuse(
         self, indexed_chunks: list[RetrievedChunks], top_k: int
@@ -15,12 +20,16 @@ class RRFRankingBatch:
         if not indexed_chunks:
             return []
 
+        weights = self.weights or [1.0] * len(indexed_chunks)
+        if len(weights) != len(indexed_chunks):
+            weights = [1.0] * len(indexed_chunks)
+
         q = len(indexed_chunks[0].docs)
 
-        chunk_scores = [defaultdict(float) for _ in range(q)]
+        chunk_scores: list[dict[str, float]] = [defaultdict(float) for _ in range(q)]
         docs_map: list[dict[str, Document]] = [{} for _ in range(q)]
 
-        for batch in indexed_chunks:
+        for weight, batch in zip(weights, indexed_chunks):
             for i in range(q):
                 for j, (doc, metadata) in enumerate(
                     zip(batch.docs[i], batch.metadatas[i])
@@ -33,7 +42,7 @@ class RRFRankingBatch:
                             metadata=dict(metadata),
                         )
 
-                    chunk_scores[i][doc_id] += 1 / (j + self.rank_constant)
+                    chunk_scores[i][doc_id] += weight / (j + 1 + self.rank_constant)
 
         batch_result: list[list[Document]] = []
         for scores, docs in zip(chunk_scores, docs_map):
