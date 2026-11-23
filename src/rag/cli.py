@@ -16,7 +16,7 @@ from rag.mappers import (
     map_answer_result_to_json,
     map_dataset_answers_to_json,
     map_dataset_search_results_to_json,
-    map_search_result_to_json,
+    map_search_results_to_display,
 )
 from rag.rag import RAGEngine
 from rag.reporters.tqdm import TqdmReporterFactory
@@ -55,10 +55,9 @@ class RagCLI:
     def search(
         self,
         query: str,
-        k: int,
+        k: int = 5,
         raw_path: str = "data/raw/",
         processed_path: str = "data/processed/",
-        save_directory: str = "search_output.json",
     ) -> None:
         try:
             if not query:
@@ -75,7 +74,7 @@ class RagCLI:
                 reporter_factory=TqdmReporterFactory(),
             )
             output = engine.search([query], k)
-            map_search_result_to_json(query, k, output[0], save_directory)
+            print(map_search_results_to_display(output[0]))
 
         except Exception as e:
             print(f"Search error: {e}", file=sys.stderr)

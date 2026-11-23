@@ -13,6 +13,15 @@ from rag.models import (
 )
 
 
+def map_search_results_to_display(results: list[Document]) -> str:
+    return "\n\n".join(
+        f"Result {index} - {doc.metadata.get('source', 'Unknown source')}"
+        f" (start: {doc.metadata.get('start_index', 'unknown')})\n"
+        f"{doc.page_content}"
+        for index, doc in enumerate(results, start=1)
+    )
+
+
 def map_search_result_to_json(
     query: str,
     k: int,
