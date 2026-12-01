@@ -146,7 +146,7 @@ class RagCLI:
             )
             print(f"Ingestion complete! Indices saved under {processed_path}")
         except Exception as e:
-            print(f"Indexation error: {e}", file=sys.stderr)
+            print(f"Indexing error: {e}", file=sys.stderr)
             sys.exit(1)
 
     def search(
@@ -205,7 +205,7 @@ class RagCLI:
             dataset = Path(dataset_path)
             if not dataset.exists():
                 raise FileNotFoundError(
-                    f"Dataset path introuvable : {dataset_path}"
+                    f"Dataset path not found: {dataset_path}"
                 )
 
             with dataset.open("r", encoding="utf-8") as f:
@@ -217,7 +217,7 @@ class RagCLI:
                 dataset_questions = dataset_data
 
             if not dataset_questions:
-                raise ValueError("Le dataset est vide ou malformé.")
+                raise ValueError("The dataset is empty or malformed.")
 
             queries = [item["question"] for item in dataset_questions]
 
@@ -227,10 +227,7 @@ class RagCLI:
                 InferenceEngineMocked(),
             )
 
-            print(
-                "Lancement de la recherche pour "
-                f"{len(queries)} questions..."
-            )
+            print(f"Searching {len(queries)} questions...")
             all_results = engine.search(queries, k)
 
             output_path = Path(save_directory) / dataset.name
@@ -271,7 +268,7 @@ class RagCLI:
             if k <= 0:
                 raise ValueError("Query error: K must not be negative or 0")
 
-            print("Chargement du moteur RAG et du LLM...")
+            print("Loading the RAG engine and the LLM...")
             engine = self._open_engine(
                 raw_path,
                 processed_path,
@@ -291,7 +288,7 @@ class RagCLI:
                 answer=generated_answers[0],
                 output_path=save_file,
             )
-            print(f"Réponse sauvegardée dans {save_file}")
+            print(f"Answer saved to {save_file}")
 
         except Exception as e:
             print(f"Answer error: {e}", file=sys.stderr)
@@ -316,7 +313,7 @@ class RagCLI:
             results_path = Path(student_search_results_path)
             if not results_path.exists():
                 raise FileNotFoundError(
-                    f"Fichier introuvable : {student_search_results_path}"
+                    f"File not found: {student_search_results_path}"
                 )
 
             with results_path.open("r", encoding="utf-8") as f:
@@ -342,10 +339,12 @@ class RagCLI:
                 generated_answers=generated_answers,
                 output_path=str(output_path),
             )
-            print(f"Dataset de réponses sauvegardé dans {output_path}")
+            print(
+                f"Saved student_search_results_and_answer to {output_path}"
+            )
 
         except Exception as e:
-            print(f"Answer dataset error : {e}", file=sys.stderr)
+            print(f"Answer dataset error: {e}", file=sys.stderr)
             sys.exit(1)
 
     def evaluate(
@@ -360,9 +359,9 @@ class RagCLI:
             dataset_path: Answered dataset used as ground truth.
         """
         try:
-            print("Lancement de l'évaluation externe...")
-            print(f"Fichier étudiant : {student_search_results_path}")
-            print(f"Vérité terrain   : {dataset_path}")
+            print("Running evaluation...")
+            print(f"Student file : {student_search_results_path}")
+            print(f"Ground truth : {dataset_path}")
 
             score = recall_evaluation(
                 student_search_results_path,
