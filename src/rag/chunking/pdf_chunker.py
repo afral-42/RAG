@@ -1,3 +1,5 @@
+"""Split PDF documents after extracting their text."""
+
 import uuid
 from pathlib import Path
 
@@ -9,13 +11,37 @@ from rag.chunking.chunker import BaseChunker, OnProcessHook
 
 
 class PdfChunker(BaseChunker):
+    """Chunker for ``.pdf`` files."""
+
     def __init__(self, default_overlap: int, chunk_size: int) -> None:
+        """Store the overlap and the maximum chunk length.
+
+        Args:
+            default_overlap: Characters repeated between neighbour chunks.
+            chunk_size: Maximum number of characters in one chunk.
+        """
         super().__init__(default_overlap, chunk_size)
 
     def _list_files(self, path: str) -> list[str]:
+        """List PDF files under ``path``.
+
+        Args:
+            path: Corpus root to walk.
+
+        Returns:
+            Sorted relative paths ending in ``.pdf``.
+        """
         return sorted(str(file) for file in Path(path).rglob("*.pdf"))
 
     def count_files(self, path: str) -> int:
+        """Count PDF files under ``path``.
+
+        Args:
+            path: Corpus root to walk.
+
+        Returns:
+            Number of matching files.
+        """
         return len(self._list_files(path))
 
     def chunk(
@@ -23,6 +49,15 @@ class PdfChunker(BaseChunker):
         path: str,
         on_process: OnProcessHook | None = None,
     ) -> list[Document]:
+        """Split every PDF file under ``path``.
+
+        Args:
+            path: Corpus root to walk.
+            on_process: Called once per file that was considered.
+
+        Returns:
+            Chunks of extracted text.
+        """
         return self.chunk_files(self._list_files(path), on_process=on_process)
 
     def chunk_files(
@@ -30,6 +65,15 @@ class PdfChunker(BaseChunker):
         file_list: list[str],
         on_process: OnProcessHook | None = None,
     ) -> list[Document]:
+        """Split the ``.pdf`` paths in ``file_list``.
+
+        Args:
+            file_list: Candidate paths. Other suffixes are skipped.
+            on_process: Called once per file that was considered.
+
+        Returns:
+            Chunks of text extracted by PyMuPDF.
+        """
         text_splitter = RecursiveCharacterTextSplitter(
             chunk_size=self.chunk_size,
             chunk_overlap=self.default_overlap,

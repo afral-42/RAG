@@ -1,9 +1,12 @@
+"""Command-line entry point for ``python -m rag``."""
+
 import fire
 
 from rag.cli import RagCLI
 
 
-def main():
+def main() -> None:
+    """Expose the RAG commands through Python Fire."""
     fire.Fire(RagCLI)
 
 

@@ -1,7 +1,5 @@
-NAME         = rag
 PYTHON       = python3
 UV           = uv
-SRC_DIR      = src
 
 GREEN        = \033[0;32m
 BLUE         = \033[0;34m
@@ -22,12 +20,12 @@ install:
 .PHONY: run
 run: install
 	@echo "$(BLUE)[ ᕕ( ᐛ )ᕗ ] Launching the RAG Engine...$(RESET)"
-	@$(UV) run python -m $(NAME)
+	@$(UV) run python -m src
 
 .PHONY: debug
 debug:
 	@echo "$(YELLOW)[ ಠ_ಠ ] Entering debug mode (pdb)...$(RESET)"
-	@$(UV) run python -m pdb -m $(NAME)
+	@$(UV) run python -m pdb -m src
 
 .PHONY: clean
 clean:
@@ -39,9 +37,9 @@ clean:
 .PHONY: lint
 lint:
 	@echo "$(BLUE)[ (－‸－) ] Checking style (flake8)...$(RESET)"
-	@$(UV) run flake8 $(SRC_DIR)
+	@$(UV) run flake8 .
 	@echo "$(BLUE)[ ( ͡° ͜ʖ ͡°) ] Checking types (mypy)...$(RESET)"
-	@$(UV) run mypy $(SRC_DIR) \
+	@$(UV) run mypy . \
 		--warn-return-any \
 		--warn-unused-ignores \
 		--ignore-missing-imports \
@@ -52,8 +50,8 @@ lint:
 .PHONY: lint-strict
 lint-strict:
 	@echo "$(RED)[ ᕙ(⇀‸↼‶)ᕗ ] Lint in strict mode...$(RESET)"
-	@$(UV) run flake8 $(SRC_DIR)
-	@$(UV) run mypy --strict $(SRC_DIR)
+	@$(UV) run flake8 .
+	@$(UV) run mypy --strict .
 	@echo "$(GREEN)[ ＼(≧▽≦)／ ] Code is flawless!$(RESET)"
 
 

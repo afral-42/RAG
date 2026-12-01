@@ -1,0 +1,13 @@
+[flake8]
+max-line-length = 79
+exclude =
+    .git,
+    .mypy_cache,
+    .venv,
+    __pycache__,
+    build,
+    data,
+    datasets_public,
+    dist,
+    moulinette,
+    vllm-0.10.1

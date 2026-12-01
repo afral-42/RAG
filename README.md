@@ -210,24 +210,24 @@ uv sync
 
 ## Example Usage
 
-All CLI commands are built with Python Fire and invoked via `uv run python -m rag <command>`:
+All CLI commands are built with Python Fire and invoked via `uv run python -m src <command>`:
 
 ### 1. Index the Corpus
 
 ``` bash
-uv run python -m rag index --max_chunk_size 2000
+uv run python -m src index --max_chunk_size 2000
 ```
 
 ### 2. Search a Single Query
 
 ``` bash
-uv run python -m rag search "How to configure the OpenAI server?" --k 5
+uv run python -m src search "How to configure the OpenAI server?" --k 5
 ```
 
 ### 3. Search a Dataset
 
 ``` bash
-uv run python -m rag search_dataset 
+uv run python -m src search_dataset 
 
 --dataset_path data/datasets/UnansweredQuestions/dataset_docs_public.json 
 
@@ -239,13 +239,13 @@ uv run python -m rag search_dataset
 ### 4. Generate an Answer for a Single Query
 
 ``` bash
-uv run python -m rag answer "What is PagedAttention?" --k 5
+uv run python -m src answer "What is PagedAttention?" --k 5
 ```
 
 ### 5. Generate Answers for a Dataset
 
 ``` bash
-uv run python -m rag answer_dataset 
+uv run python -m src answer_dataset 
 
 --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_docs_public.json 
 
@@ -255,7 +255,7 @@ uv run python -m rag answer_dataset
 ### 6. Evaluate Retrieval Locally
 
 ``` bash
-uv run python -m rag evaluate 
+uv run python -m src evaluate 
 
 --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_docs_public.json 
 
@@ -265,7 +265,7 @@ uv run python -m rag evaluate
 ### 7. Launch the Local HTTP API (Bonus)
 
 ``` bash
-uv run python -m rag api
+uv run python -m src api
 ```
 
 Once running on `http://127.0.0.1:8000`, interactive Swagger documentation is available at `/docs`, with `POST /search` and `POST /answer` endpoints:

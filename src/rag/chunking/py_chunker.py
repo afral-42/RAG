@@ -1,3 +1,5 @@
+"""Split Python files on class and function boundaries."""
+
 import uuid
 from pathlib import Path
 
@@ -9,17 +11,41 @@ from rag.chunking.chunker import BaseChunker, OnProcessHook
 
 
 class PythonChunker(BaseChunker):
+    """Chunker for ``.py`` files."""
+
     def __init__(
         self,
         default_overlap: int,
         chunk_size: int,
     ) -> None:
+        """Store the overlap and the maximum chunk length.
+
+        Args:
+            default_overlap: Characters repeated between neighbour chunks.
+            chunk_size: Maximum number of characters in one chunk.
+        """
         super().__init__(default_overlap, chunk_size)
 
     def _list_files(self, path: str) -> list[str]:
+        """List Python files under ``path``.
+
+        Args:
+            path: Corpus root to walk.
+
+        Returns:
+            Sorted relative paths ending in ``.py``.
+        """
         return sorted(str(file) for file in Path(path).rglob("*.py"))
 
     def count_files(self, path: str) -> int:
+        """Count Python files under ``path``.
+
+        Args:
+            path: Corpus root to walk.
+
+        Returns:
+            Number of matching files.
+        """
         return len(self._list_files(path))
 
     def chunk(
@@ -27,6 +53,15 @@ class PythonChunker(BaseChunker):
         path: str,
         on_process: OnProcessHook | None = None,
     ) -> list[Document]:
+        """Split every Python file under ``path``.
+
+        Args:
+            path: Corpus root to walk.
+            on_process: Called once per file that was considered.
+
+        Returns:
+            Chunks with a ``source`` path and a ``start_index``.
+        """
         return self.chunk_files(self._list_files(path), on_process=on_process)
 
     def chunk_files(
@@ -34,6 +69,15 @@ class PythonChunker(BaseChunker):
         file_list: list[str],
         on_process: OnProcessHook | None = None,
     ) -> list[Document]:
+        """Split the ``.py`` paths in ``file_list``.
+
+        Args:
+            file_list: Candidate paths. Other suffixes are skipped.
+            on_process: Called once per file that was considered.
+
+        Returns:
+            Chunks whose text matches the source file at ``start_index``.
+        """
         text_splitter = RecursiveCharacterTextSplitter.from_language(
             language=Language.PYTHON,
             chunk_size=self.chunk_size,

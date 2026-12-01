@@ -1,3 +1,5 @@
+"""Track which corpus files still need to be indexed."""
+
 import json
 from pathlib import Path
 
@@ -5,6 +7,15 @@ from pathlib import Path
 def get_files_to_index(
     raw_dir: str, cache_dir: str
 ) -> tuple[list[str], dict[str, float]]:
+    """Compare the corpus with the saved modification times.
+
+    Args:
+        raw_dir: Directory that contains the source files.
+        cache_dir: Directory that stores ``index_state.json``.
+
+    Returns:
+        Paths to reindex, including deleted ones, and the new state.
+    """
     raw_path = Path(raw_dir)
     state_file = Path(cache_dir) / "index_state.json"
 
@@ -21,8 +32,8 @@ def get_files_to_index(
             path_str = str(filepath)
             current_mtime = filepath.stat().st_mtime
             new_state[path_str] = current_mtime
-
-            if path_str not in old_state or old_state[path_str] < current_mtime:
+            known = old_state.get(path_str)
+            if known is None or known < current_mtime:
                 files_to_update.append(path_str)
 
     for old_path_str in old_state:
@@ -33,6 +44,12 @@ def get_files_to_index(
 
 
 def save_index_state(cache_dir: str, state: dict[str, float]) -> None:
+    """Persist the modification times of the indexed files.
+
+    Args:
+        cache_dir: Directory that receives ``index_state.json``.
+        state: Mapping from file path to modification time.
+    """
     state_file = Path(cache_dir) / "index_state.json"
     state_file.parent.mkdir(parents=True, exist_ok=True)
     with open(state_file, "w", encoding="utf-8") as f:
