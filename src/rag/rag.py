@@ -229,8 +229,9 @@ class RAGEngine:
                 )
                 try:
                     index = index_cls.build_from_chunks(
-                        full_chunks,
-                        cache_path,
+                        chunks=full_chunks,
+                        chunk_path=path,
+                        path=cache_path,
                         on_process=task.process,
                     )
                 finally:

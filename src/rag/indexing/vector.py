@@ -120,6 +120,7 @@ class ChromaVectorIndex(BaseIndex):
     def build_from_chunks(
         cls,
         chunks: list[Document],
+        chunk_path: str,
         path: str,
         on_process: OnIndexProcessHook | None = None,
         collection_name: str = "Codebase",
@@ -129,6 +130,7 @@ class ChromaVectorIndex(BaseIndex):
 
         Args:
             chunks: Chunks to insert. Stored text stays unchanged.
+            chunk_path: Corpus path used to produce the chunks.
             path: Directory where the database is written.
             on_process: Called with the size of each inserted batch.
             collection_name: Name of the collection to fill.
@@ -141,7 +143,7 @@ class ChromaVectorIndex(BaseIndex):
             ValueError: ``chunks`` is empty.
         """
         if not chunks:
-            raise ValueError(f"No chunks found to index in {path}")
+            raise ValueError(f"No chunks found to index in {chunk_path}")
         client = chromadb.PersistentClient(path=path)
         embedding_fn = cls._embedding_function(embedding_model)
         collection = client.get_or_create_collection(

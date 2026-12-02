@@ -63,6 +63,7 @@ class BM25Index(BaseIndex):
     def build_from_chunks(
         cls,
         chunks: list[Document],
+        chunk_path: str,
         path: str,
         on_process: OnIndexProcessHook | None = None,
     ) -> "BM25Index":
@@ -70,6 +71,7 @@ class BM25Index(BaseIndex):
 
         Args:
             chunks: Chunks to index. Their text is stored unchanged.
+            chunk_path: Corpus path used to produce the chunks.
             path: Directory where the index is written.
             on_process: Called with the number of chunks just indexed.
 
@@ -80,7 +82,7 @@ class BM25Index(BaseIndex):
             ValueError: ``chunks`` is empty.
         """
         if not chunks:
-            raise ValueError(f"No chunks found to index in {path}")
+            raise ValueError(f"No chunks found to index in {chunk_path}")
         corpus = [
             {"page_content": doc.page_content, "metadata": doc.metadata}
             for doc in chunks

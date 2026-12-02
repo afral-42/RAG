@@ -38,6 +38,7 @@ class BaseIndex(ABC):
     def build_from_chunks(
         cls,
         chunks: list[Document],
+        chunk_path: str,
         path: str,
         on_process: OnIndexProcessHook | None = None,
     ) -> "BaseIndex":
@@ -45,6 +46,7 @@ class BaseIndex(ABC):
 
         Args:
             chunks: Chunks to insert.
+            chunk_path: Corpus path used to produce the chunks.
             path: Directory where the index is written.
             on_process: Called with the number of chunks just indexed.
 
