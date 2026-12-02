@@ -8,7 +8,7 @@ import chromadb
 import chromadb.errors
 import numpy as np
 import torch
-from chromadb.api.types import EmbeddingFunction, Where
+from chromadb.api.types import Embeddable, EmbeddingFunction, Where
 from chromadb.utils.embedding_functions import (
     SentenceTransformerEmbeddingFunction,
 )
@@ -26,7 +26,7 @@ class ChromaVectorIndex(BaseIndex):
     def __init__(
         self,
         collection: chromadb.Collection,
-        embedding_fn: EmbeddingFunction,
+        embedding_fn: EmbeddingFunction[Embeddable],
         embedding_model: str = "BAAI/bge-small-en-v1.5",
     ) -> None:
         """Keep the collection and the function that embeds text.
@@ -54,7 +54,10 @@ class ChromaVectorIndex(BaseIndex):
         return "cpu"
 
     @classmethod
-    def _embedding_function(cls, embedding_model: str) -> EmbeddingFunction:
+    def _embedding_function(
+        cls,
+        embedding_model: str,
+    ) -> EmbeddingFunction[Embeddable]:
         """Build a normalized embedding function for ``embedding_model``.
 
         Args:
@@ -63,10 +66,13 @@ class ChromaVectorIndex(BaseIndex):
         Returns:
             Embedding function configured for this process.
         """
-        return SentenceTransformerEmbeddingFunction(
-            model_name=embedding_model,
-            device=cls._auto_device(),
-            normalize_embeddings=True,
+        return cast(
+            EmbeddingFunction[Embeddable],
+            SentenceTransformerEmbeddingFunction(
+                model_name=embedding_model,
+                device=cls._auto_device(),
+                normalize_embeddings=True,
+            ),
         )
 
     @classmethod
