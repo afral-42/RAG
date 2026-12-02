@@ -82,6 +82,7 @@ class InferenceEngine:
                 max_new_tokens=1024,
                 temperature=0.1,
                 do_sample=True,
+                use_cache=True,
             )
 
             input_length = inputs.input_ids.shape[1]
